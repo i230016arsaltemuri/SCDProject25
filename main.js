@@ -1,5 +1,8 @@
+
 const readline = require('readline');
 const db = require('./db');
+const fs = require('fs');
+const path = require('path');
 require('./events/logger'); // Initialize event logger
 
 const rl = readline.createInterface({
@@ -16,7 +19,8 @@ function menu() {
 4. Delete Record
 5. Search Records
 6. Sort Records
-7. Exit
+7. Export Data
+8. Exit
 =====================
   `);
 
@@ -54,7 +58,7 @@ function menu() {
       case '4':
         rl.question('Enter record ID to delete: ', id => {
           const deleted = db.deleteRecord(Number(id));
-          console.log(deleted ? '🗑️ Record deleted!'  : '❌ Record not found.');
+          console.log(deleted ? '🗑️ Record deleted!' : '❌ Record not found.');
           menu();
         });
         break;
@@ -62,7 +66,7 @@ function menu() {
       case '5': // Search Records
         rl.question('Enter search keyword (ID or Name): ', keyword => {
           const allRecords = db.listRecords();
-          const results = allRecords.filter(r => 
+          const results = allRecords.filter(r =>
             r.name.toLowerCase().includes(keyword.toLowerCase()) ||
             r.id.toString() === keyword
           );
@@ -91,13 +95,37 @@ function menu() {
             if (order.toLowerCase() === 'desc') sorted.reverse();
 
             console.log('Sorted Records:');
-            sorted.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.createdAt}`));
+            sorted.forEach(r =>
+              console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.createdAt}`)
+            );
             menu();
           });
         });
         break;
 
-      case '7':
+      case '7': // ✅ EXPORT DATA FEATURE
+        const data = db.listRecords();
+        const filePath = path.join(__dirname, 'export.txt');
+
+        const header =
+`=== NodeVault Export ===
+Date: ${new Date().toLocaleString()}
+Total Records: ${data.length}
+File: export.txt
+
+`;
+
+        const body = data
+          .map(r => `ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.createdAt}`)
+          .join('\n');
+
+        fs.writeFileSync(filePath, header + body);
+
+        console.log('📄 Data exported successfully to export.txt');
+        menu();
+        break;
+
+      case '8':
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;
