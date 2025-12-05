@@ -1,4 +1,3 @@
-
 const readline = require('readline');
 const db = require('./db');
 require('./events/logger'); // Initialize event logger
@@ -16,7 +15,8 @@ function menu() {
 3. Update Record
 4. Delete Record
 5. Search Records
-6. Exit
+6. Sort Records
+7. Exit
 =====================
   `);
 
@@ -25,11 +25,7 @@ function menu() {
       case '1':
         rl.question('Enter name: ', name => {
           rl.question('Enter value: ', value => {
-            db.addRecord({ 
-              name, 
-              value, 
-              created: new Date().toISOString().split('T')[0] // YYYY-MM-DD
-            });
+            db.addRecord({ name, value });
             console.log('✅ Record added successfully!');
             menu();
           });
@@ -39,7 +35,7 @@ function menu() {
       case '2':
         const records = db.listRecords();
         if (records.length === 0) console.log('No records found.');
-        else records.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created || 'N/A'}`));
+        else records.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`));
         menu();
         break;
 
@@ -63,29 +59,45 @@ function menu() {
         });
         break;
 
-      case '5':
+      case '5': // Search Records
         rl.question('Enter search keyword (ID or Name): ', keyword => {
-          const records = db.listRecords();
-          const lowerKeyword = keyword.toLowerCase();
-
-          const results = records.filter(r =>
-            r.name.toLowerCase().includes(lowerKeyword) ||
+          const allRecords = db.listRecords();
+          const results = allRecords.filter(r => 
+            r.name.toLowerCase().includes(keyword.toLowerCase()) ||
             r.id.toString() === keyword
           );
-
-          if (results.length === 0) {
-            console.log('No records found.');
-          } else {
+          if (results.length === 0) console.log('No records found.');
+          else {
             console.log(`Found ${results.length} matching record(s):`);
-            results.forEach(r => {
-              console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created || 'N/A'}`);
-            });
+            results.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`));
           }
           menu();
         });
         break;
 
-      case '6':
+      case '6': // Sort Records
+        rl.question('Sort by (name/date): ', field => {
+          rl.question('Order (asc/desc): ', order => {
+            let sorted = [...db.listRecords()];
+            if (field.toLowerCase() === 'name') {
+              sorted.sort((a, b) => a.name.localeCompare(b.name));
+            } else if (field.toLowerCase() === 'date') {
+              sorted.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+            } else {
+              console.log('Invalid sort field.');
+              return menu();
+            }
+
+            if (order.toLowerCase() === 'desc') sorted.reverse();
+
+            console.log('Sorted Records:');
+            sorted.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.createdAt}`));
+            menu();
+          });
+        });
+        break;
+
+      case '7':
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;
