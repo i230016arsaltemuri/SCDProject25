@@ -1,3 +1,4 @@
+
 const readline = require('readline');
 const db = require('./db');
 require('./events/logger'); // Initialize event logger
@@ -14,7 +15,8 @@ function menu() {
 2. List Records
 3. Update Record
 4. Delete Record
-5. Exit
+5. Search Records
+6. Exit
 =====================
   `);
 
@@ -23,7 +25,11 @@ function menu() {
       case '1':
         rl.question('Enter name: ', name => {
           rl.question('Enter value: ', value => {
-            db.addRecord({ name, value });
+            db.addRecord({ 
+              name, 
+              value, 
+              created: new Date().toISOString().split('T')[0] // YYYY-MM-DD
+            });
             console.log('✅ Record added successfully!');
             menu();
           });
@@ -33,7 +39,7 @@ function menu() {
       case '2':
         const records = db.listRecords();
         if (records.length === 0) console.log('No records found.');
-        else records.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`));
+        else records.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created || 'N/A'}`));
         menu();
         break;
 
@@ -52,12 +58,34 @@ function menu() {
       case '4':
         rl.question('Enter record ID to delete: ', id => {
           const deleted = db.deleteRecord(Number(id));
-          console.log(deleted ? '🗑️ Record deleted!' : '❌ Record not found.');
+          console.log(deleted ? '🗑️ Record deleted!'  : '❌ Record not found.');
           menu();
         });
         break;
 
       case '5':
+        rl.question('Enter search keyword (ID or Name): ', keyword => {
+          const records = db.listRecords();
+          const lowerKeyword = keyword.toLowerCase();
+
+          const results = records.filter(r =>
+            r.name.toLowerCase().includes(lowerKeyword) ||
+            r.id.toString() === keyword
+          );
+
+          if (results.length === 0) {
+            console.log('No records found.');
+          } else {
+            console.log(`Found ${results.length} matching record(s):`);
+            results.forEach(r => {
+              console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created || 'N/A'}`);
+            });
+          }
+          menu();
+        });
+        break;
+
+      case '6':
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;
@@ -70,3 +98,4 @@ function menu() {
 }
 
 menu();
+
